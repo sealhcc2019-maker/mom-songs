@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>老媽的歌</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: #1a1a2e;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      background: #16213e;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #0f3460;
+    }
+    header h1 { font-size: 24px; color: #f7c948; }
+    .controls { display: flex; gap: 10px; }
+    button {
+      font-size: 18px;
+      padding: 8px 18px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #e94560;
+      color: #fff;
+      font-weight: bold;
+    }
+    button:hover { background: #ff5e78; }
+    .main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+    .player-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #000;
+    }
+    #player {
+      width: 100%;
+      flex: 1;
+    }
+    .now-playing {
+      background: #0f3460;
+      padding: 12px 20px;
+      font-size: 22px;
+      font-weight: bold;
+      color: #f7c948;
+    }
+    .playlist {
+      width: 360px;
+      overflow-y: auto;
+      background: #16213e;
+      border-left: 2px solid #0f3460;
+    }
+    .song-item {
+      padding: 14px 16px;
+      font-size: 19px;
+      border-bottom: 1px solid #0f3460;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .song-item:hover { background: #1f4068; }
+    .song-item.active {
+      background: #e94560;
+      color: #fff;
+      font-weight: bold;
+    }
+    @media (max-width: 800px) {
+      .main { flex-direction: column; }
+      .player-area { height: 45vh; flex: none; }
+      .playlist { width: 100%; flex: 1; border-left: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎵 老媽的歌</h1>
+    <div class="controls">
+      <button onclick="prevSong()">⏮ 上一首</button>
+      <button onclick="nextSong()">下一首 ⏭</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="player-area">
+      <div id="player"></div>
+      <div class="now-playing" id="nowPlaying">準備播放...</div>
+    </div>
+    <div class="playlist" id="playlist"></div>
+  </div>
+
+  <script>
+    const songs = [
+      { title: "1. 尚美的夢", id: "5BvDYD7powo" },
+      { title: "2. 喜酒三杯", id: "Qv4xd7dV_8w" },
+      { title: "3. 真心只愛你", id: "SLceL252ZKM" },
+      { title: "4. 男人情女人淚", id: "VwaX_hzDId0" },
+      { title: "5. 愛無後悔", id: "s97pHorfpKg" },
+      { title: "6. 風飛沙 - 陳盈潔", id: "7CwcAH9zQ7o" },
+      { title: "7. 心在故鄉 - 陳百潭", id: "0-m7qIdQsMI" },
+      { title: "8. 買醉 - 陳百潭", id: "BO1jePMMQYo" },
+      { title: "9. 王建傑 - 今夜酒杯", id: "8lB8Na3RCa8" },
+      { title: "10. 失戀的心聲 - 喬幼", id: "pLm3FUjBRHk" },
+      { title: "11. 江蕙 - 安平追想曲", id: "b-wL6QnHQTw" },
+      { title: "12. 江蕙 - 惜別的海岸", id: "FHPrSjpBSu0" },
+      { title: "13. 黃妃 - 星星知我心", id: "Wx7Xy8uZQIw" },
+      { title: "14. 黃克林 - 愛人的目屎", id: "99HAO_drDRk" },
+      { title: "15. 葉啟田 - 霧夜的燈塔", id: "G_VoAgLf7CU" },
+      { title: "16. 江蕙 - 廣東花", id: "BDWeeukb2lY" },
+      { title: "17. 江志豐VS張秀卿 - 愛你的理由", id: "Fb84m57C34g" },
+      { title: "18. 高向鵬方怡萍 - 老兄行酒樓", id: "NprQP5PWZ14" },
+      { title: "19. 喬幼VS陳隨意 - 山頂的春天", id: "F1Cb4yw1PTk" },
+      { title: "20. 悲情的相思", id: "X6PJ_GacRXQ" },
+      { title: "21. 羅時豐VS林淑容 - 再愛一次", id: "O8ZdbFS2bL0" },
+      { title: "22. 張秀卿VS莊振凱 - 真愛無價", id: "sSn53-kteAE" },
+      { title: "23. 方瑞娥VS高向鵬 - 心碎的聲", id: "UlQnWCPhPz4" },
+      { title: "24. 戲鳳一 - 鄧麗君/徐小鳳/黎小田", id: "WIq76kaj_tA" },
+      { title: "25. 靜婷 江宏 - 戲鳳", id: "4OJ1xZx98ZY" }
+    ];
+
+    let currentIndex = 0;
+    let player;
+
+    const playlistEl = document.getElementById("playlist");
+    songs.forEach((song, index) => {
+      const div = document.createElement("div");
+      div.className = "song-item";
+      div.textContent = song.title;
+      div.onclick = () => playSong(index);
+      playlistEl.appendChild(div);
+    });
+
+    function updateUI() {
+      document.getElementById("nowPlaying").textContent = "正在播放：" + songs[currentIndex].title;
+      document.querySelectorAll(".song-item").forEach((el, i) => {
+        el.classList.toggle("active", i === currentIndex);
+        if (i === currentIndex) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    }
+
+    function playSong(index) {
+      currentIndex = index;
+      updateUI();
+      if (player && player.loadVideoById) {
+        player.loadVideoById(songs[currentIndex].id);
+      }
+    }
+
+    function nextSong() {
+      playSong((currentIndex + 1) % songs.length);
+    }
+
+    function prevSong() {
+      playSong((currentIndex - 1 + songs.length) % songs.length);
+    }
+
+    const tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(tag);
+
+    function onYouTubeIframeAPIReady() {
+      player = new YT.Player("player", {
+        videoId: songs[0].id,
+        playerVars: { autoplay: 1, rel: 0 },
+        events: {
+          onReady: () => updateUI(),
+          onStateChange: (e) => {
+            if (e.data === YT.PlayerState.ENDED) nextSong();
+          },
+          onError: () => {
+            setTimeout(nextSong, 1500);
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>
