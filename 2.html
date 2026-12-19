@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>老媽的歌 - 2</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: #1a1a2e;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      background: #16213e;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 2px solid #0f3460;
+    }
+    header h1 { font-size: 24px; color: #f7c948; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button {
+      font-size: 17px;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #e94560;
+      color: #fff;
+      font-weight: bold;
+    }
+    button:hover { background: #ff5e78; }
+    button.active-mode { background: #2ecc71; color: #111; }
+    .search-box {
+      font-size: 17px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #4a6fa5;
+      background: #0f3460;
+      color: #fff;
+      width: 210px;
+    }
+    .main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+    .player-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #000;
+    }
+    #player {
+      width: 100%;
+      flex: 1;
+    }
+    .now-playing {
+      background: #0f3460;
+      padding: 12px 20px;
+      font-size: 21px;
+      font-weight: bold;
+      color: #f7c948;
+    }
+    .playlist {
+      width: 380px;
+      overflow-y: auto;
+      background: #16213e;
+      border-left: 2px solid #0f3460;
+    }
+    .song-item {
+      padding: 14px 16px;
+      font-size: 18px;
+      border-bottom: 1px solid #0f3460;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .song-item:hover { background: #1f4068; }
+    .song-item.active {
+      background: #e94560;
+      color: #fff;
+      font-weight: bold;
+    }
+    @media (max-width: 800px) {
+      .main { flex-direction: column; }
+      .player-area { height: 45vh; flex: none; }
+      .playlist { width: 100%; flex: 1; border-left: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎵 老媽的歌 - 2</h1>
+    <div class="controls">
+      <input id="searchInput" class="search-box" type="text" placeholder="搜尋歌名或歌手..." oninput="renderPlaylist()">
+      <button id="shuffleBtn" onclick="toggleShuffle()">🔀 隨機：關</button>
+      <button onclick="prevSong()">⏮ 上一首</button>
+      <button onclick="nextSong()">下一首 ⏭</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="player-area">
+      <div id="player"></div>
+      <div class="now-playing" id="nowPlaying">準備播放...</div>
+    </div>
+    <div class="playlist" id="playlist"></div>
+  </div>
+
+  <script>
+    const songs = [
+      { title: "1. 七郎&喬幼 - 戀戀東海岸", id: "ij18PUxco-0" },
+      { title: "2. 良一 - 一夜情", id: "C1I3afykWTo" },
+      { title: "3. 夜夢（台語）", id: "aqPNHH_kX4E" },
+      { title: "4. 故鄉之歌 - 李茂山", id: "tIiPQAcyWcE" },
+      { title: "5. 站在高崗上 - 張惠妹", id: "tx0yJUwZ3-c" },
+      { title: "6. 陳隨意vs喬幼 - 幸福的春天", id: "CXRaIjX4AJ0" },
+      { title: "7. 羅時豐 林淑容 - 陪伴妳到老", id: "oL_UEA7gWHg" },
+      { title: "8. 吳俊宏VS唐儷 - 紙甲筆", id: "Xj1mrb1bxJA" },
+      { title: "9. 洪百慧與徐立鴻 - 油桐花", id: "RuBYpTJPqmg" },
+      { title: "10. 張政雄&薛珮潔 - 惜命命", id: "rVQIacpBHSs" },
+      { title: "11. 陳怡婷 feat. 蔡佳麟 - 情人路", id: "b-Ql_jmudRI" },
+      { title: "12. 媽媽歌星（有口白）", id: "3MPt0r4NgRY" },
+      { title: "13. 愛回航", id: "KIky0qlDUrk" },
+      { title: "14. 韓寶儀 - 媽媽歌星", id: "ax1urdutd5w" },
+      { title: "15. 洪百慧油桐花 Ft 徐立鴻 MV版", id: "RuBYpTJPqmg" },
+      { title: "16. 洪榮宏&張瀞云 - 雲中花", id: "1tyDacXXHmI" },
+      { title: "17. 楊靜 vs 楊哲 - 千愁醉萬年", id: "QYKK0Ym1R8k" },
+      { title: "18. 羅時豐vs張秀卿 - 不甘妳哭", id: "YIfylWPkefY" },
+      { title: "19. 楊哲vs謝宜君 - 真愛", id: "h4iSQwSMHa8" },
+      { title: "20. 陳隨意 vs 唐儷 - 男人酒女人淚", id: "CcIMKFI9iuE" },
+      { title: "21. 月圓情人夢", id: "2YXt_splZ1M" }
+    ];
+
+    let currentIndex = 0;
+    let isShuffle = false;
+    let player;
+
+    function renderPlaylist() {
+      const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
+      const playlistEl = document.getElementById("playlist");
+      playlistEl.innerHTML = "";
+
+      songs.forEach((song, index) => {
+        if (keyword && !song.title.toLowerCase().includes(keyword)) return;
+        const div = document.createElement("div
