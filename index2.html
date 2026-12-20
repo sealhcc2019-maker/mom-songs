@@ -61,6 +61,7 @@
     #player {
       width: 100%;
       flex: 1;
+      border: none;
     }
     .now-playing {
       background: #0f3460;
@@ -108,7 +109,7 @@
 
   <div class="main">
     <div class="player-area">
-      <div id="player"></div>
+      <iframe id="player" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
       <div class="now-playing" id="nowPlaying">準備播放...</div>
     </div>
     <div class="playlist" id="playlist"></div>
@@ -141,7 +142,6 @@
 
     let currentIndex = 0;
     let isShuffle = false;
-    let player;
 
     function renderPlaylist() {
       const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
@@ -150,4 +150,47 @@
 
       songs.forEach((song, index) => {
         if (keyword && !song.title.toLowerCase().includes(keyword)) return;
-        const div = document.createElement("div
+        const div = document.createElement("div");
+        div.className = "song-item" + (index === currentIndex ? " active" : "");
+        div.textContent = song.title;
+        div.onclick = () => playSong(index);
+        playlistEl.appendChild(div);
+      });
+    }
+
+    function playSong(index) {
+      currentIndex = index;
+      const song = songs[currentIndex];
+      document.getElementById("nowPlaying").textContent = "正在播放：" + song.title;
+      document.getElementById("player").src = "https://www.youtube.com/embed/" + song.id + "?autoplay=1&rel=0";
+      renderPlaylist();
+      const activeEl = document.querySelector(".song-item.active");
+      if (activeEl) activeEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function toggleShuffle() {
+      isShuffle = !isShuffle;
+      const btn = document.getElementById("shuffleBtn");
+      btn.textContent = isShuffle ? "🔀 隨機：開" : "🔀 隨機：關";
+      btn.classList.toggle("active-mode", isShuffle);
+    }
+
+    function getNextIndex(step = 1) {
+      if (isShuffle && songs.length > 1) {
+        let next = currentIndex;
+        while (next === currentIndex) {
+          next = Math.floor(Math.random() * songs.length);
+        }
+        return next;
+      }
+      return (currentIndex + step + songs.length) % songs.length;
+    }
+
+    function nextSong() { playSong(getNextIndex(1)); }
+    function prevSong() { playSong(getNextIndex(-1)); }
+
+    // 網頁一打開就立刻顯示歌單並載入第一首
+    playSong(0);
+  </script>
+</body>
+</html>
